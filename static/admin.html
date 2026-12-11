@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Administrator</title>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: #111827; color: white; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid #374151; }
+        .sidebar-header h2 { color: var(--primary); font-size: 20px; }
+        .nav-links { flex: 1; padding: 20px 0; overflow-y: auto; }
+        .nav-link { padding: 12px 20px; cursor: pointer; color: #9ca3af; font-weight: 500; border-left: 3px solid transparent; transition: 0.2s; }
+        .nav-link:hover { background: #1f2937; color: white; }
+        .nav-link.active { background: #1f2937; color: var(--primary); border-left-color: var(--primary); }
+        .user-profile { padding: 20px; border-top: 1px solid #374151; }
+        .user-profile p { font-size: 14px; font-weight: 600; color: white; }
+        .user-profile span { font-size: 12px; color: #9ca3af; display: block; margin-bottom: 10px; }
+        .btn-logout { width: 100%; padding: 8px; background: #374151; color: white; border: none; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .btn-logout:hover { background: #4b5563; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header { background: white; padding: 20px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 24px; }
+        .content-area { padding: 30px; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Tables */
+        .card { background: var(--card-bg); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 15px 20px; border-bottom: 1px solid var(--border); }
+        th { background: #f9fafb; font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+        tr:hover { background: #f9fafb; }
+
+        /* Buttons */
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: #e5e7eb; color: var(--text); }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-group { display: flex; gap: 8px; }
+
+        /* Badges & Forms */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+        .badge-EMPLOYEE { background: #e0f2fe; color: #0284c7; }
+        .badge-STORE_MANAGER { background: #dcfce7; color: #16a34a; }
+        .badge-BRANCH_MANAGER { background: #f3e8ff; color: #9333ea; }
+        .badge-ADMIN { background: #111827; color: white; }
+        
+		.action-login { background: #e0f2fe; color: #0284c7; }
+        .action-submit { background: #fef3c7; color: #d97706; }
+        .action-approve { background: #dcfce7; color: #16a34a; }
+        .action-decline { background: #fee2e2; color: #dc2626; }
+        .action-item { background: #f3e8ff; color: #9333ea; }
+		
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; }
+        .modal h3 { margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>System Admin</h2>
+        </div>
+        <div class="nav-links">
+            <div class="nav-link active" onclick="switchTab('users', this)">Manage Users</div>
+            <div class="nav-link" onclick="switchTab('branches', this)">Manage Branches</div>
+			<div class="nav-link" onclick="switchTab('logs', this)">System Audit Logs</div>
+        </div>
+        <div class="user-profile">
+            <p id="adminName">Loading...</p>
+            <span id="adminEmail"></span>
+            <button class="btn-logout" onclick="logout()">Log Out</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1 id="pageTitle">Manage Users</h1>
+            <button class="btn btn-primary" id="addBtn" onclick="openAddModal()">+ Add User</button>
+        </div>
+
+        <div class="content-area">
+            <!-- TAB: Users -->
+            <div id="tab-users" class="tab-content active">
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+								<th>Username</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Branch</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <tr><td colspan="6">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: Branches -->
+            <div id="tab-branches" class="tab-content">
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Branch Name</th>
+                                <th>Location</th>
+                                <th>Created At</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="branchesTableBody">
+                            <tr><td colspan="5">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+			
+			<!-- Log -->
+            <div id="tab-logs" class="tab-content">
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>User</th>
+								<th>Branch</th> <!--Branch-->
+                                <th>Action</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody">
+                            <tr><td colspan="4">Loading logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+       
+		
+        </div>
+    </div>
+
+    <!-- Add/Edit User Modal -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal">
+            <h3 id="userModalTitle">Create New User</h3>
+            <form id="userForm">
+                <input type="hidden" id="editUserId">
+				
+				<div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="newUserUsername" required minlength="3">
+                </div>
+				
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="newUserFullName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="newUserEmail" required>
+                </div>
+                <div class="form-group" id="passwordGroup">
+                    <label>Password</label>
+                    <input type="password" id="newUserPassword" required minlength="6">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select id="newUserRole" required>
+                            <option value="EMPLOYEE">Employee</option>
+                            <option value="STORE_MANAGER">Store Manager</option>
+                            <option value="BRANCH_MANAGER">Branch Manager</option>
+                            <option value="ADMIN">System Admin</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Branch</label>
+                        <select id="newUserBranch" required>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add/Edit Branch Modal -->
+    <div class="modal-overlay" id="branchModal">
+        <div class="modal">
+            <h3 id="branchModalTitle">Create New Branch</h3>
+            <form id="branchForm">
+                <input type="hidden" id="editBranchId">
+                <div class="form-group">
+                    <label>Branch Name</label>
+                    <input type="text" id="branchName" required>
+                </div>
+                <div class="form-group">
+                    <label>Location</label>
+                    <input type="text" id="branchLocation">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeBranchModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Branch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/static/login.html';
+
+        let globalBranches = [];
+		let globalUsers = [];
+
+        async function apiFetch(endpoint, options = {}) {
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            const res = await fetch(endpoint, { ...options, headers });
+            
+            if (res.status === 401) { logout(); throw new Error('Unauthorized'); }
+            
+            if (!res.ok) {
+                let errorMsg = `HTTP Error ${res.status}`;
+                try {
+                    const err = await res.json();
+                    if (typeof err.detail === 'string') {
+                        errorMsg = err.detail;
+                    } else if (Array.isArray(err.detail)) {
+                        errorMsg = err.detail.map(e => `${e.loc[1] || 'field'}: ${e.msg}`).join('\n');
+                    }
+                } catch (e) {
+                    // If it's not JSON (like a 500 Internal Server Error), read as text
+                    errorMsg = await res.text();
+                    if (errorMsg.length > 100) errorMsg = "Internal Server Error (Check backend terminal for the Python traceback)";
+                }
+                throw new Error(errorMsg);
+            }
+            return res.status === 204 ? null : res.json();
+        }
+		
+        function logout() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/static/login.html';
+        }
+
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            const addBtn = document.getElementById('addBtn');
+            
+            // Explicitly handle each tab
+            if (tabId === 'users') {
+                document.getElementById('pageTitle').innerText = 'Manage Users';
+                addBtn.style.display = 'inline-block';
+                addBtn.innerText = '+ Add User';
+                addBtn.onclick = openAddModal;
+                loadUsers();
+            } else if (tabId === 'branches') {
+                document.getElementById('pageTitle').innerText = 'Manage Branches';
+                addBtn.style.display = 'inline-block';
+                addBtn.innerText = '+ Add Branch';
+                addBtn.onclick = openAddBranchModal;
+                loadBranches();
+            } else if (tabId === 'logs') {
+                document.getElementById('pageTitle').innerText = 'System Audit Logs';
+                addBtn.style.display = 'none'; // Hide "Add" button on Logs page
+                loadLogs();
+            }
+        }
+
+        async function init() {
+            try {
+                const user = await apiFetch('/auth/me');
+                document.getElementById('adminName').innerText = user.full_name;
+                document.getElementById('adminEmail').innerText = user.email;
+                
+                globalBranches = await apiFetch('/admin/branches');
+                populateBranchDropdown();
+                
+                loadUsers();
+            } catch (err) { console.error(err); }
+        }
+
+        function populateBranchDropdown() {
+            const branchSelect = document.getElementById('newUserBranch');
+            branchSelect.innerHTML = globalBranches.map(b => 
+                `<option value="${b.branch_id}">${b.branch_name}</option>`
+            ).join('');
+        }
+
+        // --- USERS CRUD ---
+        async function loadUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            try {
+                const users = await apiFetch('/admin/users');
+				globalUsers = users;
+				tbody.innerHTML = '';
+                users.forEach(u => {
+                    const branchName = globalBranches.find(b => b.branch_id === u.branch_id)?.branch_name || 'None';
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+						<td><strong>${u.username}</strong></td>
+                        <td><strong>${u.full_name}</strong></td>
+                        <td>${u.email}</td>
+                        <td><span class="badge badge-${u.role}">${u.role}</span></td>
+                        <td>${branchName}</td>
+                        <td>${u.is_active ? '<span style="color:green">Active</span>' : '<span style="color:red">Disabled</span>'}</td>
+                        <td>
+                            <div class="btn-group">
+                                <button class="btn btn-secondary btn-sm" onclick="editUser(${u.user_id})">Edit</button>
+                                <button class="btn btn-secondary btn-sm" onclick="toggleUserStatus(${u.user_id}, ${u.is_active})">
+                                    ${u.is_active ? 'Deactivate' : 'Activate'}
+                                </button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.user_id})">Delete</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`; }
+        }
+
+        function openAddModal() {
+            document.getElementById('editUserId').value = '';
+            document.getElementById('userForm').reset();
+            document.getElementById('userModalTitle').innerText = 'Create New User';
+            document.getElementById('passwordGroup').style.display = 'block';
+            document.getElementById('newUserPassword').required = true;
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        function editUser(id) {
+            const user = globalBranches.length ? null : null; // placeholder
+            // We fetch fresh data from the table UI to avoid stale data issues
+            apiFetch('/admin/users').then(users => {
+                const u = users.find(x => x.user_id === id);
+                if (!u) return;
+                
+                document.getElementById('editUserId').value = u.user_id;
+				 document.getElementById('newUserUsername').value = u.username;
+                document.getElementById('newUserFullName').value = u.full_name;
+                document.getElementById('newUserEmail').value = u.email;
+                document.getElementById('newUserRole').value = u.role;
+                document.getElementById('newUserBranch').value = u.branch_id;
+                
+                document.getElementById('userModalTitle').innerText = 'Edit User';
+                // Hide password requirement for editing
+                document.getElementById('passwordGroup').style.display = 'none';
+                document.getElementById('newUserPassword').required = false;
+                
+                document.getElementById('userModal').classList.add('active');
+            });
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.remove('active');
+        }
+
+        async function toggleUserStatus(id, currentStatus) {
+            try {
+                await apiFetch(`/admin/users/${id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ is_active: !currentStatus })
+                });
+                loadUsers();
+            } catch (err) { alert(err.message); }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm("Are you sure you want to delete this user? This action cannot be undone.")) return;
+            try {
+                await apiFetch(`/admin/users/${id}`, { method: 'DELETE' });
+                loadUsers();
+            } catch (err) { alert(err.message); }
+        }
+
+        // --- BRANCHES CRUD ---
+        async function loadBranches() {
+            const tbody = document.getElementById('branchesTableBody');
+            try {
+                globalBranches = await apiFetch('/admin/branches');
+                populateBranchDropdown();
+                tbody.innerHTML = '';
+                globalBranches.forEach(b => {
+                    const date = new Date(b.created_at).toLocaleDateString();
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${b.branch_id}</td>
+                        <td><strong>${b.branch_name}</strong></td>
+                        <td>${b.location || '-'}</td>
+                        <td>${date}</td>
+                        <td>
+                            <div class="btn-group">
+                                <button class="btn btn-secondary btn-sm" onclick="editBranch(${b.branch_id})">Edit</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteBranch(${b.branch_id})">Delete</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="5" style="color:red">${err.message}</td></tr>`; }
+        }
+
+        function openAddBranchModal() {
+            document.getElementById('editBranchId').value = '';
+            document.getElementById('branchForm').reset();
+            document.getElementById('branchModalTitle').innerText = 'Create New Branch';
+            document.getElementById('branchModal').classList.add('active');
+        }
+
+        function editBranch(id) {
+            const b = globalBranches.find(x => x.branch_id === id);
+            if (!b) return;
+            
+            document.getElementById('editBranchId').value = b.branch_id;
+            document.getElementById('branchName').value = b.branch_name;
+            document.getElementById('branchLocation').value = b.location || '';
+            
+            document.getElementById('branchModalTitle').innerText = 'Edit Branch';
+            document.getElementById('branchModal').classList.add('active');
+        }
+
+        function closeBranchModal() {
+            document.getElementById('branchModal').classList.remove('active');
+        }
+
+        async function deleteBranch(id) {
+            if (!confirm("Are you sure you want to delete this branch?")) return;
+            try {
+                await apiFetch(`/admin/branches/${id}`, { method: 'DELETE' });
+                loadBranches();
+            } catch (err) { alert(err.message); }
+        }
+
+        // --- FORM SUBMISSIONS ---
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editUserId').value;
+            
+            // Base payload
+            const payload = {
+				username: document.getElementById('newUserUsername').value,
+                full_name: document.getElementById('newUserFullName').value,
+                email: document.getElementById('newUserEmail').value,
+                role: document.getElementById('newUserRole').value,
+                branch_id: parseInt(document.getElementById('newUserBranch').value)
+            };
+
+            try {
+                if (editId) {
+                    // Edit Mode (PATCH) - Password is omitted
+                    await apiFetch(`/admin/users/${editId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+                } else {
+                    // Create Mode (POST) - Add Password
+                    payload.password = document.getElementById('newUserPassword').value;
+                    await apiFetch('/admin/users', { method: 'POST', body: JSON.stringify(payload) });
+                }
+                closeUserModal();
+                loadUsers();
+            } catch (err) { alert(err.message); }
+        });
+
+        document.getElementById('branchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editBranchId').value;
+            
+            const payload = {
+                branch_name: document.getElementById('branchName').value,
+                location: document.getElementById('branchLocation').value
+            };
+
+            try {
+                if (editId) {
+                    await apiFetch(`/admin/branches/${editId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+                } else {
+                    await apiFetch('/admin/branches', { method: 'POST', body: JSON.stringify(payload) });
+                }
+                closeBranchModal();
+                loadBranches();
+            } catch (err) { alert(err.message); }
+        });
+		
+		
+		// --- LOGS ---
+             // --- LOGS ---
+        async function loadLogs() {
+            const tbody = document.getElementById('logsTableBody');
+            try {
+                const logs = await apiFetch('/admin/logs');
+                tbody.innerHTML = '';
+                
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No logs found.</td></tr>';
+                    return;
+                }
+
+                logs.forEach(log => {
+                    const date = new Date(log.created_at).toLocaleString();
+                    
+                    // 1. Find the user
+                    const matchedUser = globalUsers.find(u => u.user_id === log.user_id);
+                    const displayName = matchedUser ? matchedUser.full_name : (log.user_name || 'Unknown');
+                    
+                    // 2. Find the branch name based on the user's branch_id
+                    let branchName = '-';
+                    if (matchedUser && matchedUser.branch_id) {
+                        const matchedBranch = globalBranches.find(b => b.branch_id === matchedUser.branch_id);
+                        if (matchedBranch) branchName = matchedBranch.branch_name;
+                    }
+
+                    // Color-code the action badge
+                    let badgeClass = 'action-item';
+                    if (log.action.includes('LOGIN')) badgeClass = 'action-login';
+                    if (log.action.includes('SUBMIT')) badgeClass = 'action-submit';
+                    if (log.action.includes('APPROVED')) badgeClass = 'action-approve';
+                    if (log.action.includes('DECLINED')) badgeClass = 'action-decline';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="white-space: nowrap;">${date}</td>
+                        <td><strong>${displayName}</strong></td>
+                        <td>${branchName}</td> <!-- ADDED THIS -->
+                        <td><span class="status ${badgeClass}">${log.action}</span></td>
+                        <td style="color: var(--text-muted);">${log.details || '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:red">${err.message}</td></tr>`;
+            }
+        }
+		
+        init();
+    </script>
+</body>
+</html>

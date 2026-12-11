@@ -1,0 +1,22 @@
+[project]
+name = "store-management"
+version = "0.1.0"
+description = "Store Management System — FastAPI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.6",
+    "sqlalchemy>=2.0.35",
+    "pydantic>=2.9.2",
+    "pydantic-settings>=2.5.2",
+    "email-validator>=2.2.0",
+    "PyJWT>=2.9.0",
+    "APScheduler>=3.10.4",
+    "python-multipart>=0.0.10",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6.9",
+]

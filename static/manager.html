@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store Manager Dashboard</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        .sidebar-header h2 { color: var(--primary); font-size: 20px; }
+        .nav-links { flex: 1; padding: 20px 0; overflow-y: auto; }
+        .nav-link {
+            padding: 12px 20px; display: flex; align-items: center; cursor: pointer;
+            color: var(--text-muted); font-weight: 500; transition: all 0.2s; border-left: 3px solid transparent;
+        }
+        .nav-link:hover { background: #f9fafb; color: var(--primary); }
+        .nav-link.active { background: #eef2ff; color: var(--primary); border-left-color: var(--primary); }
+        
+        .badge { background: #ef4444; color: white; font-size: 11px; padding: 2px 6px; border-radius: 10px; margin-left: auto; }
+
+        .user-profile { padding: 20px; border-top: 1px solid var(--border); }
+        .user-profile p { font-size: 14px; font-weight: 600; }
+        .user-profile span { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 10px; }
+        .btn-logout { width: 100%; padding: 8px; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-logout:hover { background: #fecaca; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header { background: white; padding: 20px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 24px; }
+        .content-area { padding: 30px; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Tables */
+        .card { background: var(--card-bg); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 15px 20px; border-bottom: 1px solid var(--border); }
+        th { background: #f9fafb; font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f9fafb; }
+
+        /* Stats Cards (For Reports) */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid var(--primary); }
+        .stat-card h4 { color: var(--text-muted); font-size: 14px; text-transform: uppercase; margin-bottom: 10px; }
+        .stat-card .value { font-size: 32px; font-weight: bold; color: var(--text); }
+
+        /* Buttons */
+        .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: #10b981; color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-secondary { background: #e5e7eb; color: var(--text); }
+        .btn-secondary:hover { background: #d1d5db; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-group { display: flex; gap: 8px; }
+
+        /* Status Badges */
+        .status { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-approved { background: #dcfce7; color: #16a34a; }
+        .status-declined { background: #fee2e2; color: #dc2626; }
+
+        /* Forms & Modals */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+        
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; }
+        .modal h3 { margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+    </style>
+	
+	    <!-- Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+	
+</head>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>ንብረት አስተዳደር</h2>
+        </div>
+        <div class="nav-links">
+            <div class="nav-link active" onclick="switchTab('pending', this)">
+                በሂደት ላይ ያሉ ስራዎች
+                <span class="badge" id="pendingBadge" style="display:none;">0</span>
+            </div>
+            <div class="nav-link" onclick="switchTab('all-requests', this)">የንብረት ጥያቄዎች ዝርዝር</div>
+            <div class="nav-link" onclick="switchTab('add-item', this)">አዲስ ንብረት መዝግብ</div>
+			<div class="nav-link" onclick="switchTab('request-item', this)">ንብረት ጠይቅ(ለራስ)</div>
+            <div class="nav-link" onclick="switchTab('inventory', this)">አሁን ያለው ንብረት ክፍል ሁኔታ</div>
+            <!-- <div class="nav-link" onclick="switchTab('snapshots', this)">ወርሀዊ ሪፖርት</div> -->
+			<div class="nav-link" onclick="switchTab('reports', this)">ሪፖርት</div>
+			<div class="nav-link" onclick="switchTab('settings', this)">ማስተካከያ</div> 
+        </div>
+        <div class="user-profile">
+            <p id="userName">Loading...</p>
+            <span id="userEmail"></span>
+            <button class="btn-logout" onclick="logout()">ውጣ</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="header">
+            <h1 id="pageTitle">ውሳኔ የሚጠብቁ ስራዎች</h1>
+        </div>
+
+        <div class="content-area">
+            <!-- TAB: Pending Approvals -->
+            <div id="tab-pending" class="tab-content active">
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ቀን</th>
+                                <th>የሰራተኛ ስም</th>
+                                <th>ንብረት</th>
+                                <th>የተጠየቀው ብዛት</th>
+                                <th>ምክንያት</th>
+                                <th>ድርጊት</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pendingTableBody">
+                            <tr><td colspan="6">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: All Requests -->
+            <div id="tab-all-requests" class="tab-content">
+			<div class="form-group" style="max-width: 350px; margin-bottom: 20px;">
+				<input type="text" id="searchAllRequests" placeholder="🔍 Search by item or employee name..." oninput="filterAllRequests()" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+			</div>
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ቀን</th>
+                                <th>የጠያቂው ሰራተኛ ስም</th>
+                                <th>ንብረት</th>
+                                <th>ብዛት</th>
+                                <th>የንብረት ክፍል ውሳኔ</th>
+                                <th>የስራ አስኪያጅ ውሳኔ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="allRequestsTableBody">
+                            <tr><td colspan="6">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+			
+			<!-- TAB: Request Item -->
+            <div id="tab-request-item" class="tab-content">
+                <div class="card" style="padding: 30px; max-width: 600px;">
+                    <h3 style="margin-bottom: 20px;">Request an Item</h3>
+                    <form id="requestItemForm">
+                        <div class="form-group">
+                            <label>Select Item</label>
+                            <select id="reqItemSelect" required>
+                                <option value="">-- Loading items --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity Needed</label>
+                            <input type="number" id="reqItemQty" min="1" required value="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Reason (Optional)</label>
+                            <textarea id="reqItemReason" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Submit Request</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB: Add New Item -->
+            <div id="tab-add-item" class="tab-content">
+                <div class="card" style="padding: 30px; max-width: 600px;">
+                    <h3 style="margin-bottom: 20px;">አዲስ ንብረት መመዝገብ</h3>
+                    <form id="addItemForm">
+                        <div class="form-group">
+                            <label>የንብረት ስም</label>
+                            <input type="text" id="newItemName" required placeholder="e.g. A4 Paper Ream">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>የንብረት አይነት</label>
+                                <input type="text" id="newItemType" required placeholder="e.g. Office Supplies">
+                            </div>
+                            <div class="form-group">
+                                <label>ዋጋ ($)</label>
+                                <input type="number" id="newItemPrice" step="0.01" min="0" required placeholder="5.50">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>መለያ ቁጥር</label>
+                                <input type="text" id="newItemSerial" required placeholder="ሰ/መ/ም/አ/ቅ1/-00-001">
+                            </div>
+                            <div class="form-group">
+                                <label>መነሻ ብዛት</label>
+                                <input type="number" id="newItemQty" min="0" required value="0">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="margin-top: 10px;">ወደ ንብረት ክፍል አዝገባ</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB: Current Inventory -->
+            <div id="tab-inventory" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                    <div class="form-group" style="margin: 0; flex: 1; min-width: 250px;">
+                        <input type="text" id="searchInventory" placeholder="🔍 Search by item name or serial number..." oninput="loadInventoryForReport()" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="itemsPerPage" onchange="changeItemsPerPage()" style="padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+                            <option value="5">5 per page</option>
+                            <option value="10" selected>10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="printInventory()">🖨️ Print</button>
+                        <button class="btn btn-success" onclick="exportToExcel()">📊 ወደ Excel ላክ</button>
+                        <!-- <button class="btn btn-danger" onclick="exportToPDF()">📄 PDF</button> -->
+                    </div>
+                </div>
+
+                <!-- The Table Container (we give it an ID for the PDF export) -->
+                <div class="card" id="inventoryTableContainer">
+                    <table id="inventoryTable">
+                        <thead>
+                            <tr>
+								<th>ተ.ቁ</th>
+                                <th>ስም</th>
+                                <th>አይነት</th>
+                                <th>የገባበት ቀን</th>
+                                <th>መለያ ቁጥር</th>
+                                <th>ዋጋ</th>
+                                <th>በስቶር ያለው ብዛት</th>
+								<th>አጠቃላይ ዋጋ</th>
+                                <th class="no-print">ድርጊት</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            <tr><td colspan="7">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls On Current inventory -->
+                <div id="paginationControls" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px;">
+                    <button class="btn btn-secondary btn-sm" id="prevPageBtn" onclick="changePage(-1)">« Previous</button>
+                    <span id="pageInfo" style="font-weight: 600; font-size: 14px;">Page 1 of 1</span>
+                    <button class="btn btn-secondary btn-sm" id="nextPageBtn" onclick="changePage(1)">Next »</button>
+                </div>
+            </div>
+			
+			<!-- TAB: Reports -->
+            <div id="tab-reports" class="tab-content">
+                <div class="card" style="padding: 20px; margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 15px;">አሳይ</h3>
+                    
+                    <div style="display: flex; gap: 15px; align-items: flex-end; margin-bottom: 15px; flex-wrap: wrap;">
+                        <!-- Ethiopian Start Date -->
+                        <div class="form-group" style="margin: 0;">
+                            <label>Start Date (Ethiopian)</label>
+                            <div style="display: flex; gap: 5px;">                                
+                                <select id="startEthMonth" onchange="updateEthDays('start')" style="width: 140px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+                                <select id="startEthDay" style="width: 80px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+								<select id="startEthYear" onchange="updateEthDays('start')" style="width: 100px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+                            </div>
+                        </div>
+                        <div style="padding-bottom: 10px;"> አስከ </div>
+                        <!-- Ethiopian End Date -->
+                        <div class="form-group" style="margin: 0;">
+                            <label>End Date (Ethiopian)</label>
+                            <div style="display: flex; gap: 5px;">
+                                <select id="endEthMonth" onchange="updateEthDays('end')" style="width: 140px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+                                <select id="endEthDay" style="width: 80px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+								<select id="endEthYear" onchange="updateEthDays('end')" style="width: 100px; padding: 10px; border: 1px solid var(--border); border-radius: 6px;"></select>
+                            </div>
+                        </div>
+						
+                        <button class="btn btn-primary" onclick="generateCustomReport()" style="margin-bottom: 5px;">አሳይ</button>
+                    </div>
+                </div>
+				
+                <!-- Results Container -->
+                <div id="reportResults" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Total Requests</h4>
+                            <div class="value" id="repTotal">0</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: #10b981;">
+                            <h4>Approved</h4>
+                            <div class="value" id="repApproved">0</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: #ef4444;">
+                            <h4>Declined</h4>
+                            <div class="value" id="repDeclined">0</div>
+                        </div>
+                        <div class="stat-card" style="border-left-color: #f59e0b;">
+                            <h4>Pending</h4>
+                            <div class="value" id="repPending">0</div>
+                        </div>
+					    <div class="stat-card" style="border-left-color: #8b5cf6;">
+                            <h4>Top Requester</h4>
+                            <div class="value" id="repTopEmployee" style="font-size: 20px; margin-top: 12px;">-</div>
+                            <div style="font-size: 12px; color: var(--text-muted); margin-top: 5px;" id="repTopEmployeeQty"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <table>
+                            <thead>
+                                <tr>
+									<th>Num</th>
+                                    <th>Date</th>
+                                    <th>Employee</th>
+                                    <th>Item</th>
+                                    <th>Qty</th>
+                                    <th>Store Status</th>
+                                    <th>Branch Verdict</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody"></tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination Controls on Reports -->
+                    <div id="reportPaginationControls" style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px;">
+                        <select id="reportsPerPage" onchange="changeReportsPerPage()" style="padding: 8px; border: 1px solid var(--border); border-radius: 6px;">
+                            <option value="5">5 per page</option>
+                            <option value="10" selected>10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                        <button class="btn btn-secondary btn-sm" id="reportPrevPageBtn" onclick="changeReportPage(-1)">« Previous</button>
+                        <span id="reportPageInfo" style="font-weight: 600; font-size: 14px;">Page 1 of 1</span>
+                        <button class="btn btn-secondary btn-sm" id="reportNextPageBtn" onclick="changeReportPage(1)">Next »</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Monthly Snapshots -->
+            <div id="tab-snapshots" class="tab-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <p>Snapshots are auto-generated on the 1st of every month. You can also trigger one manually.</p>
+                    <button class="btn btn-primary" onclick="generateSnapshot()">Generate Last Month's Snapshot</button>
+                </div>
+                <div class="form-group" style="max-width: 300px; margin-bottom: 20px;">
+                    <label>Select Snapshot (YYYY-MM)</label>
+                    <select id="snapshotSelect" onchange="loadSnapshotDetails()" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+                        <option value="">-- Select a month --</option>
+                    </select>
+                </div>
+                <div class="card" id="snapshotDetails" style="display: none;">
+                    <table>
+                        <thead>
+							<th>Role / Serial No.</th>
+							<th>Item Name</th>
+							<th>Type</th>
+							<th>Prev Month</th>
+							<th>Added</th>
+							<th>Requested</th>
+							<th>Item Price</th>
+							<th>Total Qty</th>
+							<th>Total Price</th>
+							<th>Remark</th>
+                        </thead>
+                        <tbody id="snapshotTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+		    <!-- TAB: Settings -->
+            <div id="tab-settings" class="tab-content">
+                <div class="card" style="padding: 30px; max-width: 600px;">
+                    <h3 style="margin-bottom: 10px;">አካውንት ማስተካከያ </h3>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">የአካውንቶን ደህንነት እዚህ ያስተካክሉ፡፡</p>
+                    
+                    <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>የይለፍ ቃል</strong><br>
+                            <span style="font-size: 13px; color: var(--text-muted);">የአካውንቶን ይለፍ ቃል ቀይር</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="openPasswordModal()">ቀይር</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Decision Modal -->
+    <div class="modal-overlay" id="decisionModal">	
+        <div class="modal">
+            <h3>የተጠየቀ ጥያቄ ሂደት</h3>
+            <form id="decisionForm">
+                <input type="hidden" id="modalRequestId">
+                
+                <div style="background: #f3f4f6; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+                    <p><strong>የሰራተኛው ስም:</strong> <span id="modalEmployee"></span></p>
+                    <p><strong>ንብረት:</strong> <span id="modalItem"></span></p>
+                    <p><strong>የተጠየቀው ብዛት:</strong> <span id="modalQtyReq"></span></p>
+                </div>
+
+                <div class="form-group">
+                    <label>ውሳኔ</label>
+                    <select id="modalDecision" required onchange="toggleQtyInput()">
+                        <option value="APPROVED">ጥያቄውን ተቀበል</option>
+                        <option value="DECLINED">ጥያቄውን ጣል</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="qtyApproveGroup">
+                    <label>ለማረጋገጥ የተጠየቀው ብዛት</label>
+                    <input type="number" id="modalQtyApprove" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label>አስተያየት (እንደ አማራጭ)</label>
+                    <textarea id="modalComment" rows="2"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">ዝጋ</button>
+                    <button type="submit" class="btn btn-primary">አረጋግጥ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+	
+	<!-- Edit Item Modal -->
+    <div class="modal-overlay" id="editItemModal">
+        <div class="modal">
+            <h3>ንብረት አስተካክል</h3>
+            <form id="editItemForm">
+                <input type="hidden" id="editItemId">
+                
+                <div class="form-group">
+                    <label>የንብረት ስም</label>
+                    <input type="text" id="editItemName" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>የንብረት አይነት</label>
+                        <input type="text" id="editItemType" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ዋጋ (በብር)</label>
+                        <input type="number" id="editItemPrice" step="0.01" min="0" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>መለያ ቁጥር</label>
+                        <input type="text" id="editItemSerial" required>
+                    </div>
+                    <div class="form-group">
+                        <label>የሚገኘው ብዛት</label>
+                        <input type="number" id="editItemQty" min="0" required>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeEditModal()">ዝጋ</button>
+                    <button type="submit" class="btn btn-primary">አስተካክል</button>
+                </div>
+            </form>
+        </div>
+    </div>
+	
+	<!-- Change Password Modal -->
+    <div class="modal-overlay" id="passwordModal">
+        <div class="modal">
+            <h3>የይለፍ ቃል መቀየሪያ</h3>
+            <form id="passwordForm">
+                <div class="form-group">
+                    <label>የሚጠቀሙበት የይለፍ ቃል</label>
+                    <input type="password" id="currentPassword" required placeholder="Enter current password">
+                </div>
+
+                <div class="form-group">
+                    <label>አዲስ የይለፍ ቃል</label>
+                    <input type="password" id="newPassword" required placeholder="Enter new password">
+                    <small style="color: var(--text-muted); display: block; margin-top: 5px; font-size: 11px;">
+                        Must have at least 1 uppercase letter, 1 number, and 1 special character.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>አዲሱን የይለፍ ቃል አረጋግጥ</label>
+                    <input type="password" id="confirmPassword" required placeholder="Confirm new password">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closePasswordModal()">ዝጋ</button>
+                    <button type="submit" class="btn btn-primary">የይለፍ ቃል ቀይር</button>
+                </div>
+            </form>
+        </div>
+    </div>
+	
+	<script src="ethiopianConverter.js"></script>
+    <script>
+	        // --- SINGLE TAB ENFORCEMENT ---
+        (function enforceSingleTab() {
+            // Generate a unique ID for this specific tab
+            const tabId = sessionStorage.getItem('tab_id') || Math.random().toString(36).substring(2, 15);
+            sessionStorage.setItem('tab_id', tabId);
+            
+            const lockKey = 'app_active_tab_id';
+            const currentActiveTab = localStorage.getItem(lockKey);
+
+            // If there is already an active tab, and it's not this one -> DENY
+            if (currentActiveTab && currentActiveTab !== tabId) {
+                document.body.innerHTML = `
+                    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f3f4f6; text-align: center; padding: 20px;">
+                        <h1 style="color: #dc2626; margin-bottom: 15px; font-size: 28px;">🚫 Access Denied</h1>
+                        <p style="color: #1f2937; font-size: 16px; margin-bottom: 10px;">This system is already open in another tab.</p>
+                        <p style="color: #6b7280; font-size: 14px;">To ensure security and prevent conflicting actions, only one active tab is allowed at a time.</p>
+                        <button onclick="window.close()" style="margin-top: 20px; padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Close This Tab</button>
+                    </div>
+                `;
+                return; // Stop executing the rest of the script
+            }
+
+            // If we are the first tab, claim the lock
+            localStorage.setItem(lockKey, tabId);
+
+            // Listen for other tabs trying to open
+            window.addEventListener('storage', (e) => {
+                if (e.key === lockKey && e.newValue && e.newValue !== tabId) {
+                    // Another tab claimed the lock! Lock this one.
+                    document.body.innerHTML = `
+                        <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f3f4f6; text-align: center; padding: 20px;">
+                            <h1 style="color: #dc2626; margin-bottom: 15px; font-size: 28px;">🚫 Session Moved</h1>
+                            <p style="color: #1f2937; font-size: 16px; margin-bottom: 10px;">This session has been opened in a different tab.</p>
+                            <p style="color: #6b7280; font-size: 14px;">Please close this tab and use the newly opened tab to continue.</p>
+                        </div>
+                    `;
+                }
+            });
+
+            // Release the lock when the tab is closed
+            window.addEventListener('beforeunload', () => {
+                if (localStorage.getItem(lockKey) === tabId) {
+                    localStorage.removeItem(lockKey);
+                }
+            });
+        })();
+        // -------------------------------
+	
+	    // Helper to format YYYY-MM-DDTHH:MM:SS to DD-MM-YYYY
+        function formatDate(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}-${month}-${year}`;
+        }
+
+        // Helper to format YYYY-MM-DDTHH:MM:SS to DD-MM-YYYY HH:MM
+        function formatDateTime(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${day}-${month}-${year} ${hours}:${minutes}`;
+        }
+	
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/static/login.html';
+
+        async function apiFetch(endpoint, options = {}) {
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            const res = await fetch(endpoint, { ...options, headers });
+            
+            if (res.status === 401) { logout(); throw new Error('Unauthorized'); }
+            
+            if (!res.ok) {
+                let errorMsg = `HTTP Error ${res.status}`;
+                try {
+                    const err = await res.json();
+                    if (typeof err.detail === 'string') {
+                        errorMsg = err.detail;
+                    } else if (Array.isArray(err.detail)) {
+                        errorMsg = err.detail.map(e => `${e.loc[1] || 'field'}: ${e.msg}`).join('\n');
+                    }
+                } catch (e) {
+                    errorMsg = await res.text();
+                    if (errorMsg.length > 100) errorMsg = "Internal Server Error (Check backend terminal for the Python traceback)";
+                }
+                throw new Error(errorMsg);
+            }
+            return res.status === 204 ? null : res.json();
+        }
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/static/login.html';
+        }
+
+        function switchTab(tabId, element = null) {
+            document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            
+            if (element) element.classList.add('active');
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            const titles = {
+                'pending': 'ውሳኔ የሚጠብቁ ስራዎች', 
+				'all-requests': 'የተጠየቁ የንብረት ጥያቄዎች',
+				'request-item': 'ንብረት ጠይቅ',
+                'add-item': 'አዲስ ንብረት መዝግብ', 
+				'inventory': 'የንብረት ክፍል ሁኔታ', 
+				'snapshots': 'ወርሀዊ ሪፖርት',
+				'reports': 'Custom Report',
+				'settings':'ማስተካከያ'
+            };
+            document.getElementById('pageTitle').innerText = titles[tabId];
+
+            if (tabId === 'pending') loadPending();
+            if (tabId === 'all-requests') loadAllRequests();
+            if (tabId === 'inventory') loadInventoryForReport();
+            if (tabId === 'snapshots') loadSnapshotsList();
+			if (tabId === 'request-item') loadItemsForManagerRequest();
+        }
+
+        async function init() {
+            try {
+                const user = await apiFetch('/auth/me');
+                document.getElementById('userName').innerText = user.full_name;
+                document.getElementById('userEmail').innerText = user.email;
+				
+                // Initialize Ethiopian Date Dropdowns
+                initEthiopianDates();
+				
+                loadPending();
+            } catch (err) { console.error(err); }
+        }
+
+		// --- PENDING APPROVALS ---
+        async function loadPending() {
+            const tbody = document.getElementById('pendingTableBody');
+            try {
+                const reqs = await apiFetch('/requests?store_status=PENDING');
+                const badge = document.getElementById('pendingBadge');
+                
+                if (reqs.length > 0) {
+                    badge.innerText = reqs.length;
+                    badge.style.display = 'inline-block';
+                } else {
+                    badge.style.display = 'none';
+                }
+
+                tbody.innerHTML = '';
+                if (reqs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">ምንም አልተገኘም.</td></tr>';
+                    return;
+                }
+                reqs.forEach(req => {
+                    const date = new Date(req.request_date).toLocaleDateString();
+					const [month,day,year] = date.split("/").map(Number);
+					const ethDate = gregorianToEthiopic(year,month,day);
+                    
+					const tr = document.createElement('tr');
+                    tr.innerHTML = `
+						<td>${ethDate.day}/${ethDate.month}/${ethDate.year}</td>
+                        <td>${req.employee_name}</td>
+                        <td><strong>${req.item_name}</strong></td>
+                        <td>${req.quantity_requested}</td>
+                        <td>${req.request_reason || '-'}</td>
+                        <td><button class="btn btn-primary btn-sm" onclick="openDecisionModal(${req.request_id}, '${req.employee_name}', '${req.item_name}', ${req.quantity_requested})">ወስን</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`; }
+        }
+		
+         // --- GLOBAL STATE FOR SEARCH ---
+        let globalAllRequests = [];
+        let globalInventory = [];
+		let filteredInventory = [];
+		let currentPage = 1;
+        let itemsPerPage = 10;
+		
+		let globalReportData = [];
+        let currentReportPage = 1;
+        let reportsPerPage = 10;
+
+        // --- ALL REQUESTS & SEARCH ---
+        async function loadAllRequests() {
+            const tbody = document.getElementById('allRequestsTableBody');
+            try {
+                globalAllRequests = await apiFetch('/requests');
+                filterAllRequests();
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`; }
+        }
+
+        function filterAllRequests() {
+            const tbody = document.getElementById('allRequestsTableBody');
+            const term = document.getElementById('searchAllRequests').value.toLowerCase();
+            
+            const filtered = globalAllRequests.filter(req => 
+                req.item_name.toLowerCase().includes(term) || 
+                (req.employee_name && req.employee_name.toLowerCase().includes(term))
+            );
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6">ምንም አልተገኘም.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(req => {
+                const date = new Date(req.request_date).toLocaleDateString();
+                const [month,day,year] = date.split("/").map(Number);
+				const ethDate = gregorianToEthiopic(year,month,day);
+				const tr = document.createElement('tr');
+				
+				let s_status = req.store_status;
+				if(s_status == "APPROVED" ){ 
+					s_status = "ተቀባይነት አግኝቷል";
+				}else if(s_status == "PENDING" ){
+					s_status = "እየታየ ነው";
+				}else{
+					s_status = "ውድቅ ሆኗል";
+				}
+				
+				let b_status = req.branch_verdict;
+				if(b_status == "APPROVED" ){ 
+					b_status = "ተቀባይነት አግኝቷል";
+				}else if(b_status == "PENDING" ){
+					b_status = "እየታየ ነው";
+				}else{
+					b_status = "ውድቅ ሆኗል";
+				}
+				
+                tr.innerHTML = `
+                    <td>${ethDate.day}/${ethDate.month}/${ethDate.year}</td>
+                    <td>${req.employee_name}</td>
+                    <td>${req.item_name}</td>
+                    <td>${req.quantity_requested}</td>
+                    <td><span class="status status-${req.store_status.toLowerCase()}">${s_status}</span></td>
+                    <td><span class="status status-${req.branch_verdict.toLowerCase()}">${b_status}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- INVENTORY & SEARCH ---
+
+		 async function loadAllInventory() {
+            const tbody = document.getElementById('allRequestsTableBody');
+            try {
+                globalInventory = await apiFetch('/items');
+                filterInventory();
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`; }
+        }
+		
+		
+        function filterInventory() {
+            const tbody = document.getElementById('inventoryTableBody');
+            const term = document.getElementById('searchInventory').value.toLowerCase();
+            
+            const filtered = globalInventory.filter(item => 
+                item.item_name.toLowerCase().includes(term) || 
+                item.serial_number.toLowerCase().includes(term)
+				
+            );
+			
+			//console.log(filtered);
+			//ለconsole.log(globalInventory);
+			
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">ምንም አልተገኘም</td></tr>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+                const d = new Date(item.created_at);
+				const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+				const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+				
+                tr.innerHTML = `
+                    <td><strong>${item.item_name}</strong></td>
+                    <td>${item.type_name}</td>
+                    <td>${ethDateStr}</td>
+                    <td>${item.serial_number}</td>
+                    <td>$${item.price}</td>
+                    <td>${item.quantity_available}</td>
+                    <td>
+						<div class="btn-group">
+							<button class="btn btn-secondary btn-sm" onclick="receiveStock(${item.item_id}, '${item.item_name}')">
+								+ ተቀበል
+							</button>
+						</div>
+					</td>
+									
+					<td>
+						<div class="btn-group">
+                            <button class="btn btn-primary btn-sm" onclick="openEditItemModal(${JSON.stringify(item).replace(/"/g, '&quot;')})">
+								አስተካክል
+							</button>
+						</div>
+					</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+		
+		// --- REQUEST ITEM (For Store Manager) ---
+        async function loadItemsForManagerRequest() {
+            const select = document.getElementById('reqItemSelect');
+            try {
+                const items = await apiFetch('/items?active_only=true');
+                select.innerHTML = '<option value="">-- Select an item --</option>';
+                items.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item.item_id;
+                    opt.innerText = `${item.item_name} (${item.quantity_available} available)`;
+                    select.appendChild(opt);
+                });
+            } catch (err) { 
+                select.innerHTML = '<option value="">Error loading items</option>';
+            }
+        }
+
+        document.getElementById('requestItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true; btn.innerText = 'Submitting...';
+
+            const payload = {
+                item_id: parseInt(document.getElementById('reqItemSelect').value),
+                quantity_requested: parseInt(document.getElementById('reqItemQty').value),
+                request_reason: document.getElementById('reqItemReason').value || null
+            };
+
+            try {
+                await apiFetch('/requests', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                alert('Item requested successfully!');
+                e.target.reset();
+                switchTab('pending', document.querySelector('.nav-link')); // Go to pending tab
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Submit Request';
+            }
+        });
+		
+        // --- DECISION MODAL ---
+        function openDecisionModal(reqId, emp, item, maxQty) {
+            document.getElementById('modalRequestId').value = reqId;
+            document.getElementById('modalEmployee').innerText = emp;
+            document.getElementById('modalItem').innerText = item;
+            document.getElementById('modalQtyReq').innerText = maxQty;
+            
+            const qtyInput = document.getElementById('modalQtyApprove');
+            qtyInput.max = maxQty;
+            qtyInput.value = maxQty;
+            
+            document.getElementById('modalDecision').value = 'APPROVED';
+            document.getElementById('modalComment').value = '';
+            toggleQtyInput();
+            
+            document.getElementById('decisionModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('decisionModal').classList.remove('active');
+        }
+
+        function toggleQtyInput() {
+            const decision = document.getElementById('modalDecision').value;
+            document.getElementById('qtyApproveGroup').style.display = decision === 'APPROVED' ? 'block' : 'none';
+            document.getElementById('modalQtyApprove').required = decision === 'APPROVED';
+        }
+
+        document.getElementById('decisionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const reqId = document.getElementById('modalRequestId').value;
+            const decision = document.getElementById('modalDecision').value;
+            const qty = document.getElementById('modalQtyApprove').value;
+            const comment = document.getElementById('modalComment').value;
+            
+            const payload = { decision: decision, comment: comment };
+            if (decision === 'APPROVED') payload.quantity_approved = parseInt(qty);
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true; submitBtn.innerText = 'Processing...';
+
+            try {
+                await apiFetch(`/requests/${reqId}/decision`, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                closeModal();
+                loadPending(); // Refresh list
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                submitBtn.disabled = false; submitBtn.innerText = 'Submit Decision';
+            }
+        });
+
+        // --- ADD ITEM ---
+        document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true; btn.innerText = 'Adding...';
+
+            const payload = {
+                item_name: document.getElementById('newItemName').value,
+                type_name: document.getElementById('newItemType').value,
+                price: parseFloat(document.getElementById('newItemPrice').value),
+                serial_number: document.getElementById('newItemSerial').value,
+                quantity_available: parseInt(document.getElementById('newItemQty').value)
+            };
+
+            try {
+                await apiFetch('/items', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                alert('ንብረት በተሳካ ሁኔታ ገብቷል!');
+                e.target.reset();
+                switchTab('inventory');
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'ወደ ንብረት ክፍል አስገባ';
+            }
+        });
+		
+//----------------------------------------------------------------------------------------
+//----------------------------------REPORT ---------------------------------------------///
+//----------------------------------------------------------------------------------------
+		 async function loadInventoryForReport() {
+            const tbody = document.getElementById('inventoryTableBody');
+            try {
+                globalInventory = await apiFetch('/items?active_only=true');
+                filterInventoryForReport(); // This will trigger the render
+            } catch (err) { 
+                tbody.innerHTML = `<tr><td colspan="7" style="color:red">${err.message}</td></tr>`; 
+            }
+        }
+		
+		
+		 function filterInventoryForReport() {
+            const term = document.getElementById('searchInventory').value.toLowerCase();
+            
+            // 1. Filter the global list
+            filteredInventory = globalInventory.filter(item => 
+                item.item_name.toLowerCase().includes(term) || 
+                item.serial_number.toLowerCase().includes(term)
+            );
+
+            // 2. Reset to page 1 whenever a new search is typed
+            currentPage = 1; 
+            
+            // 3. Render the table
+            renderInventoryTable();
+        }
+
+        function renderInventoryTable() {
+            const tbody = document.getElementById('inventoryTableBody');
+            tbody.innerHTML = '';
+
+            if (filteredInventory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">ምንም አልተገኘም</td></tr>';
+                document.getElementById('pageInfo').innerText = `Page 1 of 1`;
+                document.getElementById('prevPageBtn').disabled = true;
+                document.getElementById('nextPageBtn').disabled = true;
+                return;
+            }
+
+            // Calculate pagination boundaries
+            const totalPages = Math.ceil(filteredInventory.length / itemsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages;
+            
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const paginatedItems = filteredInventory.slice(startIndex, endIndex);
+
+			let rowCounter = startIndex + 1;
+			let grandTotal = 0;
+
+            // Render rows for the current page only
+            paginatedItems.forEach(item => {
+                const tr = document.createElement('tr');
+                const d = new Date(item.created_at);
+                const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+                const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+				
+				let collectiveItemPrice = item.price * item.quantity_available;
+				grandTotal += parseFloat( collectiveItemPrice || 0);
+				
+                tr.innerHTML = `
+					<td>${rowCounter}</td>
+                    <td><strong>${item.item_name}</strong></td>
+                    <td>${item.type_name}</td>
+                    <td>${ethDateStr}</td>
+                    <td>${item.serial_number}</td>
+                    <td>${item.price} ብር</td>
+                    <td>${item.quantity_available}</td>
+					<td>${collectiveItemPrice} ብር</td>
+                `;
+                tbody.appendChild(tr);
+                rowCounter++;
+            });
+			
+            // Footer Total for the current page
+			const footerTr = document.createElement('tr');
+            footerTr.style.backgroundColor = '#f8f9fa';
+            footerTr.style.fontWeight = 'bold';
+            footerTr.innerHTML = `
+				<td colspan="7" style="text-align: right;">አጠቃላይ ድምር:</td>
+                <td>${grandTotal.toFixed(2)} ብር</td>
+            `;
+            tbody.appendChild(footerTr);
+
+            // Update Pagination Controls (FIXED TYPO HERE)
+            document.getElementById('pageInfo').innerText = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('prevPageBtn').disabled = currentPage === 1;
+            document.getElementById('nextPageBtn').disabled = currentPage === totalPages;
+        }
+		
+		 function changePage(direction) {
+            currentPage += direction;
+            renderInventoryTable();
+        }
+
+        function changeItemsPerPage() {
+            itemsPerPage = parseInt(document.getElementById('itemsPerPage').value);
+            currentPage = 1;
+            renderInventoryTable();
+        }
+		
+		
+		function printInventory() {
+            const printContents = document.getElementById('inventoryTableContainer').innerHTML;
+            const printWindow = window.open('', '', 'height=600,width=800');
+            
+            // Basic styling for the print window
+            printWindow.document.write('<html><head><title>Inventory Print</title>');
+            printWindow.document.write('<style>table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #000; padding: 8px; text-align: left; } .no-print { display: none; } body { font-family: sans-serif; }</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write('<h2>ንብረት ክፍል ሪፖርት</h2>');
+            printWindow.document.write(printContents);
+            printWindow.document.write('</body></html>');
+            
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        }
+		
+		function exportToPDF() {
+            const element = document.getElementById('inventoryTableContainer');
+            
+            // Temporarily hide the Action buttons for the PDF
+            const actions = element.querySelectorAll('.no-print');
+            actions.forEach(el => el.style.display = 'none');
+
+            const opt = {
+                margin:       0.5,
+                filename:     'Store_Inventory.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+
+            // Generate PDF
+            html2pdf().set(opt).from(element).save().then(() => {
+                // Show action buttons again after export
+                actions.forEach(el => el.style.display = '');
+            });
+        }
+		
+		function exportToExcel() {
+            if (filteredInventory.length === 0) return alert("No data to export.");
+
+            // Format data for Excel
+            const excelData = filteredInventory.map(item => {
+                const d = new Date(item.created_at);
+                const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+                const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+                
+                return {
+                    "Item Name": item.item_name,
+                    "Type": item.type_name,
+                    "Date Added (EC)": ethDateStr,
+                    "Serial Number": item.serial_number,
+                    "Price ($)": item.price,
+                    "Quantity Available": item.quantity_available
+                };
+            });
+
+            // Create workbook and worksheet
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+
+            // Download the file
+            XLSX.writeFile(wb, "Store_Inventory.xlsx");
+        }
+
+//--------------------------------------------------------------------------------------------------------------------------
+
+        // --- INVENTORY ---
+		async function loadInventory() {
+            const tbody = document.getElementById('inventoryTableBody');
+            try {
+                const items = await apiFetch('/items?active_only=true');
+                tbody.innerHTML = '';
+				
+				let grandTotal = 0;
+				
+				const itemPrice = parseFloat(items.price || 0).toFixed(2);
+                const qtyAvailable = parseFloat(items.quantity_available || 0).toFixed(2);
+                
+				
+                items.forEach(item => {
+					//let grandTotal = 0;
+                    const tr = document.createElement('tr');
+					const d = new Date(item.created_at);
+					const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+					const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+					
+				
+					let collectiveItemPrice = item.price * item.quantity_available;
+					grandTotal += parseFloat( collectiveItemPrice || 0);
+				
+					//console.table(grandTotal);
+					 
+					 tr.innerHTML = `
+                    <td><strong>${item.item_name}</strong></td>
+                    <td>${item.type_name}</td>
+					<td>${ethDateStr}</td>
+                    <td>${item.serial_number}</td>
+                    <td>${item.price} ብር</td>
+                    <td>${item.quantity_available} </td>
+					<td>${collectiveItemPrice} ብር</td>
+                    <td>
+                        <div class="btn-group">
+                            <button class="btn btn-secondary btn-sm" onclick="receiveStock(${item.item_id}, '${item.item_name}')">+ ተጨማሪ አስገባ</button>
+                        </div>
+                    </td>
+					
+					<td>
+						<div class="btn-group">
+                            <button class="btn btn-primary btn-sm" onclick="openEditItemModal(${JSON.stringify(item).replace(/"/g, '&quot;')})">አስተካክል</button>
+						</div>
+					</td>
+                `;
+                    tbody.appendChild(tr);
+                });
+				
+				const footerTr = document.createElement('tr');
+                footerTr.style.backgroundColor = '#f8f9fa';
+                footerTr.style.fontWeight = 'bold';
+                footerTr.innerHTML = `
+                    <td colspan="8" style="text-align: right;">Grand Total Value:</td>
+                    <td>${grandTotal.toFixed(2)} ብር</td>
+                    <td></td>
+                `;
+                tbody.appendChild(footerTr);
+				
+            } catch (err) { tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`; }
+       
+		     
+			
+	   }
+	   
+
+        async function receiveStock(itemId, itemName) {
+            const qty = prompt(`ስንት "${itemName}" እየተቀበሉ ነው?`);
+            if (!qty || isNaN(qty) || parseInt(qty) <= 0) return;
+
+            try {
+                await apiFetch(`/items/${itemId}/receive`, {
+                    method: 'POST',
+                    body: JSON.stringify({ quantity: parseInt(qty) })
+                });
+                alert('Stock updated!');
+                loadInventory();
+            } catch (err) { alert(`Error: ${err.message}`); }
+        }
+
+
+        async function generateCustomReport() {
+            const startDate = getGregorianDateStr('start');
+            const endDate = getGregorianDateStr('end');
+
+            if (new Date(startDate) > new Date(endDate)) {
+                return alert("Start date cannot be after the end date.");
+            }
+
+            const btn = document.querySelector('#tab-reports button');
+            btn.disabled = true; btn.innerText = 'Generating...';
+
+            try {
+                const report = await apiFetch(`/reports/custom?start_date=${startDate}&end_date=${endDate}`);
+                
+                document.getElementById('reportResults').style.display = 'block';
+
+                // 1. Populate Stats
+                document.getElementById('repTotal').innerText = report.total_requests;
+                document.getElementById('repApproved').innerText = report.approved;
+                document.getElementById('repDeclined').innerText = report.declined;
+                document.getElementById('repPending').innerText = report.pending;
+				
+				// 2. Calculate Top Requester
+                const employeeTotals = {};
+                report.requests.forEach(req => {
+                    const name = req.employee_name || 'Unknown';
+                    if (!employeeTotals[name]) employeeTotals[name] = 0;
+                    employeeTotals[name] += req.quantity_requested;
+                });
+
+                let topEmployee = '-';
+                let maxQty = 0;
+                for (const [name, qty] of Object.entries(employeeTotals)) {
+                    if (qty > maxQty) {
+                        maxQty = qty;
+                        topEmployee = name;
+                    }
+                }
+
+                document.getElementById('repTopEmployee').innerText = topEmployee;
+                document.getElementById('repTopEmployeeQty').innerText = maxQty > 0 ? `${maxQty} items requested` : '';
+
+                // 3. Save data and reset pagination
+                globalReportData = report.requests;
+                currentReportPage = 1;
+                renderReportTable(); // Render with pagination
+			
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Generate Report';
+            }
+        }
+		
+
+        // --- REPORTS PAGINATION LOGIC ---
+        function renderReportTable() {
+            const tbody = document.getElementById('reportTableBody');
+            tbody.innerHTML = '';
+
+            if (globalReportData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No requests found in this date range.</td></tr>';
+                document.getElementById('reportPageInfo').innerText = `Page 1 of 1`;
+                document.getElementById('reportPrevPageBtn').disabled = true;
+                document.getElementById('reportNextPageBtn').disabled = true;
+                return;
+            }
+
+            // Calculate pagination boundaries
+            const totalPages = Math.ceil(globalReportData.length / reportsPerPage);
+            if (currentReportPage > totalPages) currentReportPage = totalPages;
+
+            const startIndex = (currentReportPage - 1) * reportsPerPage;
+            const endIndex = startIndex + reportsPerPage;
+            const paginatedItems = globalReportData.slice(startIndex, endIndex);
+
+            let rowCounter = startIndex + 1; // Keeps numbering correct across pages
+
+            paginatedItems.forEach(req => {
+                const d = new Date(req.request_date);
+                const eth = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+                const displayEthDate = `${String(eth.day).padStart(2, '0')}-${String(eth.month).padStart(2, '0')}-${eth.year}`;
+				
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+					<td>${rowCounter}</td>
+                    <td>${displayEthDate}</td>
+                    <td>${req.employee_name}</td>
+                    <td>${req.item_name}</td>
+                    <td>${req.quantity_requested}</td>
+                    <td><span class="status status-${req.store_status.toLowerCase()}">${req.store_status}</span></td>
+                    <td><span class="status status-${req.branch_verdict.toLowerCase()}">${req.branch_verdict}</span></td>
+                `;
+                tbody.appendChild(tr);
+                rowCounter++;
+            });
+
+            // Update Pagination Controls
+            document.getElementById('reportPageInfo').innerText = `Page ${currentReportPage} of ${totalPages}`;
+            document.getElementById('reportPrevPageBtn').disabled = currentReportPage === 1;
+            document.getElementById('reportNextPageBtn').disabled = currentReportPage === totalPages;
+        }
+
+        function changeReportPage(direction) {
+            currentReportPage += direction;
+            renderReportTable();
+        }
+
+        function changeReportsPerPage() {
+            reportsPerPage = parseInt(document.getElementById('reportsPerPage').value);
+            currentReportPage = 1;
+            renderReportTable();
+        }
+
+
+
+
+
+
+
+//--------------------------------------------------------------------------------------
+//------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------
+
+
+
+        // --- SNAPSHOTS ---
+        async function loadSnapshotsList() {
+            const select = document.getElementById('snapshotSelect');
+            try {
+                const snaps = await apiFetch('/snapshots');
+                select.innerHTML = '<option value="">-- Select a month --</option>';
+                snaps.forEach(s => {
+                    const monthStr = s.snapshot_month.substring(0, 7); 
+                    const opt = document.createElement('option');
+                    opt.value = monthStr;
+                    opt.innerText = `${monthStr} (${s.item_count} items)`;
+                    select.appendChild(opt);
+                });
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadSnapshotDetails() {
+            const month = document.getElementById('snapshotSelect').value;
+            const card = document.getElementById('snapshotDetails');
+            const tbody = document.getElementById('snapshotTableBody');
+
+            if (!month) { card.style.display = 'none'; return; }
+
+            try {
+                const data = await apiFetch(`/snapshots/${month}`);
+                tbody.innerHTML = '';
+                card.style.display = 'block';
+                
+                if (!data.items || data.items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10">No items in this snapshot.</td></tr>';
+                    return;
+                }
+
+                let grandTotal = 0;
+
+                data.items.forEach(item => {
+                    const itemPrice = parseFloat(item.item_price || 0).toFixed(2);
+                    const totalPrice = parseFloat(item.total_price || 0).toFixed(2);
+                    grandTotal += parseFloat(item.total_price || 0);
+                    
+                    const remarkStyle = item.remark ? 'color: red; font-weight: bold;' : '';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${item.serial_number}</td>
+                        <td>${item.item_name}</td>
+                        <td>${item.item_type}</td>
+                        <td>${item.prev_month_qty}</td>
+                        <td>${item.added_qty}</td>
+                        <td>${item.requested_qty}</td>
+                        <td>$${itemPrice}</td>
+                        <td><strong>${item.total_qty}</strong></td>
+                        <td>$${totalPrice}</td>
+                        <td style="${remarkStyle}">${item.remark || '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                const footerTr = document.createElement('tr');
+                footerTr.style.backgroundColor = '#f8f9fa';
+                footerTr.style.fontWeight = 'bold';
+                footerTr.innerHTML = `
+                    <td colspan="8" style="text-align: right;">Grand Total Value:</td>
+                    <td>$${grandTotal.toFixed(2)}</td>
+                    <td></td>
+                `;
+                tbody.appendChild(footerTr);
+
+            } catch (err) { 
+                alert(`Error loading snapshot: ${err.message}`); 
+            }
+        }
+
+		async function generateSnapshot() {
+            try {
+                const data = await apiFetch('/snapshots/generate', {
+                    method: 'POST',
+                    body: JSON.stringify({}) 
+                });
+
+                alert("Snapshot generated successfully!");
+                await loadSnapshotsList();
+                
+                const newMonth = data.snapshot_month.substring(0, 7);
+                document.getElementById('snapshotSelect').value = newMonth;
+                loadSnapshotDetails();
+
+            } catch (error) {
+                console.error("Snapshot Error:", error);
+                alert(error.message);
+            }
+        }
+		
+		
+		
+        // --- EDIT ITEM ---
+        function openEditItemModal(item) {
+            document.getElementById('editItemId').value = item.item_id;
+            document.getElementById('editItemName').value = item.item_name;
+            document.getElementById('editItemType').value = item.type_name;
+            document.getElementById('editItemPrice').value = item.price;
+            document.getElementById('editItemSerial').value = item.serial_number;
+            document.getElementById('editItemQty').value = item.quantity_available;
+            
+            document.getElementById('editItemModal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editItemModal').classList.remove('active');
+        }
+
+        document.getElementById('editItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const itemId = document.getElementById('editItemId').value;
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true; btn.innerText = 'Saving...';
+
+            const payload = {
+                item_name: document.getElementById('editItemName').value,
+                type_name: document.getElementById('editItemType').value,
+                price: parseFloat(document.getElementById('editItemPrice').value),
+                serial_number: document.getElementById('editItemSerial').value,
+                quantity_available: parseInt(document.getElementById('editItemQty').value)
+            };
+
+            try {
+                await apiFetch(`/items/${itemId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+                alert('Item updated successfully!');
+                closeEditModal();
+                loadInventory(); 
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Save Changes';
+            }
+        });
+		
+		// --- CHANGE PASSWORD ---
+        function openPasswordModal() {
+            document.getElementById('passwordForm').reset();
+            document.getElementById('passwordModal').classList.add('active');
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.remove('active');
+        }
+
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (newPassword === currentPassword) {
+                return alert("New password cannot be the same as the current password.");
+            }
+            if (newPassword !== confirmPassword) {
+                return alert("New passwords do not match.");
+            }
+            if (!/[A-Z]/.test(newPassword)) {
+                return alert("Password must contain at least one uppercase letter.");
+            }
+            if (!/[0-9]/.test(newPassword)) {
+                return alert("Password must contain at least one number.");
+            }
+            if (!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
+                return alert("Password must contain at least one special character.");
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true; btn.innerText = 'Updating...';
+
+            try {
+                await apiFetch('/auth/change-password', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        current_password: currentPassword,
+                        new_password: newPassword
+                    })
+                });
+                
+                alert('የይለፍ ቃል በተሳካ ሁኔታ ተቀይሯል!');
+                closePasswordModal();
+                
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Update Password';
+            }
+        });
+		
+		
+		
+		// --- ETHIOPIAN DATE PICKER LOGIC ---
+        const ethMonths = [
+            "መስከረም", "ጥቅምት", "ህዳር", "ታህሳስ", "ጥር", 
+            "የካቲት", "መጋቢት", "ሚያዚያ", "ግንቦት", "ሰኔ", 
+            "ሐምሌ", "ነሐሴ", "ጷግሜ"
+        ];
+
+        function initEthiopianDates() {
+            const currentEthYear = 2019; // Approximate current Ethiopian year
+            
+            ['start', 'end'].forEach(prefix => {
+                const yearSelect = document.getElementById(`${prefix}EthYear`);
+                yearSelect.innerHTML = ''; // Clear before populating
+                for (let i = currentEthYear - 2; i <= currentEthYear + 2; i++) {
+                    yearSelect.innerHTML += `<option value="${i}">${i}</option>`;
+                }
+                yearSelect.value = currentEthYear;
+
+                const monthSelect = document.getElementById(`${prefix}EthMonth`);
+                monthSelect.innerHTML = '';
+                ethMonths.forEach((m, i) => {
+                    monthSelect.innerHTML += `<option value="${i + 1}">${m}</option>`;
+                });
+                
+                updateEthDays(prefix); 
+            });
+        }
+
+        function updateEthDays(prefix) {
+            const month = parseInt(document.getElementById(`${prefix}EthMonth`).value);
+            const daySelect = document.getElementById(`${prefix}EthDay`);
+            
+            const maxDays = month === 13 ? 6 : 30; 
+            
+            daySelect.innerHTML = '';
+            for (let i = 1; i <= maxDays; i++) {
+                daySelect.innerHTML += `<option value="${i}">${i}</option>`;
+            }
+            daySelect.value = "1";
+        }
+
+        function getGregorianDateStr(prefix) {
+            const y = parseInt(document.getElementById(`${prefix}EthYear`).value);
+            const m = parseInt(document.getElementById(`${prefix}EthMonth`).value);
+            const d = parseInt(document.getElementById(`${prefix}EthDay`).value);
+            
+            const greg = ethiopicToGregorian(y, m, d); 
+            
+            const gMonth = String(greg.month).padStart(2, '0');
+            const gDay = String(greg.day).padStart(2, '0');
+            return `${greg.year}-${gMonth}-${gDay}`;
+        }
+		
+		        // --- ADD THIS CONVERSION FUNCTION ---
+        function ethiopicToGregorian(ethYear, ethMonth, ethDay) {
+            // Julian Day Number (JDN) math for Ethiopian to Gregorian
+            const jdn = (ethYear - 1) * 365 + Math.floor(ethYear / 4) + 30 * (ethMonth - 1) + ethDay + 1724220;
+            
+            let l = jdn + 68569;
+            let n = Math.floor(4 * l / 146097);
+            l = l - Math.floor((146097 * n + 3) / 4);
+            let i = Math.floor(4000 * (l + 1) / 1461001);
+            l = l - Math.floor(1461 * i / 4) + 31;
+            let j = Math.floor(80 * l / 2447);
+            let gDay = l - Math.floor(2447 * j / 80);
+            l = Math.floor(j / 11);
+            let gMonth = j + 2 - 12 * l;
+            let gYear = 100 * (n - 49) + i + l;
+            
+            return { year: gYear, month: gMonth, day: gDay };
+        }
+        // ------------------------------------
+		
+        init();
+    </script>
+</body>
+</html>

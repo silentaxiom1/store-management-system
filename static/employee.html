@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Dashboard - Store Management</title>
+    <style>
+        :root {
+            --primary: #667eea;
+            --primary-hover: #5a6fd6;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body { background-color: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        .sidebar-header h2 { color: var(--primary); font-size: 20px; }
+        
+        .nav-links { flex: 1; padding: 20px 0; }
+        .nav-link {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .nav-link:hover { background: #f9fafb; color: var(--primary); }
+        .nav-link.active { background: #eef2ff; color: var(--primary); border-left-color: var(--primary); }
+        
+        .badge {
+            background: #ef4444;
+            color: white;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: auto;
+            display: none;
+        }
+
+        .user-profile { padding: 20px; border-top: 1px solid var(--border); }
+        .user-profile p { font-size: 14px; font-weight: 600; }
+        .user-profile span { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 10px; }
+        .btn-logout {
+            width: 100%; padding: 8px; background: #fee2e2; color: #dc2626; border: none;
+            border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s;
+        }
+        .btn-logout:hover { background: #fecaca; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .header { background: white; padding: 20px 30px; border-bottom: 1px solid var(--border); }
+        .header h1 { font-size: 24px; }
+
+        .content-area { padding: 30px; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards & Tables */
+        .card { background: var(--card-bg); border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 15px 20px; border-bottom: 1px solid var(--border); }
+        th { background: #f9fafb; font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f9fafb; }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer;
+            font-weight: 600; transition: 0.2s; font-size: 14px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+        /* Status Badges */
+        .status { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-approved { background: #dcfce7; color: #16a34a; }
+        .status-declined { background: #fee2e2; color: #dc2626; }
+
+        /* Notifications */
+        .notif-item { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 15px; }
+        .notif-item.unread { background: #eef2ff; }
+        .notif-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
+        .notif-content h4 { margin-bottom: 4px; font-size: 15px; }
+        .notif-content p { color: var(--text-muted); font-size: 14px; }
+        .notif-time { font-size: 12px; color: #9ca3af; margin-top: 5px; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; padding: 30px; border-radius: 10px; width: 100%; max-width: 400px; }
+        .modal h3 { margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; font-size: 14px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit;
+        }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .btn-secondary { background: #e5e7eb; color: var(--text); }
+        .btn-secondary:hover { background: #d1d5db; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>እቃ መጠየቂያ</h2>
+        </div>
+        <div class="nav-links">
+            <div class="nav-link active" onclick="switchTab('items')">እቃ ጠይቅ </div>
+            <div class="nav-link" onclick="switchTab('requests')">የተጠየቁ እቃዎች</div>
+            <div class="nav-link" onclick="switchTab('notifications',this)">
+                ማስታወሻ
+                <span class="badge" id="notifBadge">0</span>
+            </div>
+			<div class="nav-link" onclick="switchTab('settings', this)">ማስተካከያ</div> 
+        </div>
+        <div class="user-profile">
+            <p id="userName">እየከፈተ ነው...</p>
+            <span id="userEmail"></span>
+            <button class="btn-logout" onclick="logout()">ውጣ</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="header">
+            <h1 id="pageTitle">የእቃዎች ዝርዝር</h1>
+        </div>
+
+        <div class="content-area">
+            <!-- TAB: Items -->
+            <div id="tab-items" class="tab-content active">
+				<div class="form-group" style="max-width: 350px; margin-bottom: 20px;">
+		<input type="text" id="searchItems" placeholder="🔍 Search by item name or serial number..." oninput="filterItems()" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+	</div>
+			
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>የእቃ ስም</th>
+                                <th>አይነት</th>
+                                <th>በስቶር ያለ ብዛት</th>
+                                <th>ዋጋ</th>
+                                <th>ሁኔታ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody">
+                            <tr><td colspan="5">Loading items...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: My Requests -->
+            <div id="tab-requests" class="tab-content">
+				<div class="form-group" style="max-width: 350px; margin-bottom: 20px;">
+					<input type="text" id="searchRequests" placeholder="🔍 Search by item name..." oninput="filterRequests()" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;">
+				</div>
+			
+                <div class="card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ቀን</th>
+                                <th>ንብረት</th>
+                                <th>ብዛት</th>
+                                <th>የንብረት አስተዳደር ውሳኔ</th>
+                                <th>የስራ አስኪያጅ ውሳኔ </th>
+                                <th>የቅርንጫፍ ስራ አስኪያጅ አስተያየት</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody">
+                            <tr><td colspan="6">እየጫነ ነው...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: Notifications -->
+            <div id="tab-notifications" class="tab-content">
+                <div class="card" id="notificationsList">
+                    <div style="padding: 20px; text-align: center; color: var(--text-muted);">Loading notifications...</div>
+                </div>
+            </div>
+			
+			
+			<!-- TAB: Settings -->
+			<div id="tab-settings" class="tab-content">
+                <div class="card" style="padding: 30px; max-width: 600px;">
+                    <h3 style="margin-bottom: 10px;">አካውንት ማስተካከያ</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">የአካውንት ደህንነት እዚህ ያስተካክሉ.</p>
+                    
+                    <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <strong>የይለፍ ቃል</strong><br>
+                            <span style="font-size: 13px; color: var(--text-muted);">የይለፍ ቃሎን ይቀይሩ</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="openPasswordModal()">ቀይር</button>
+                    </div>
+                </div>
+            </div>
+			
+        </div>
+    </div>
+
+    <!-- Request Modal -->
+    <div class="modal-overlay" id="requestModal">
+        <div class="modal">
+            <h3>እቃ ጠይቅ</h3>
+            <form id="requestForm">
+                <input type="hidden" id="modalItemId">
+                <div class="form-group">
+                    <label>የይቃ ስም</label>
+                    <input type="text" id="modalItemName" readonly style="background: #f3f4f6;">
+                </div>
+                <div class="form-group">
+                    <label>ብዛት</label>
+                    <input type="number" id="modalQty" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label>እቃው የተፈለገበት ምክንያት (አማራጭ)</label>
+                    <textarea id="modalReason" rows="3"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">ዝጋ</button>
+                    <button type="submit" class="btn btn-primary">ጠይቅ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div class="modal-overlay" id="passwordModal">
+        <div class="modal">
+            <h3>የይለፍ ቃል ቀይር</h3>
+            <form id="passwordForm">
+                <div class="form-group">
+                    <label>አሁን የሚጠቀሙበት የይለፍ ቃል</label>
+                    <input type="password" id="currentPassword" required placeholder="Enter current password">
+                </div>
+
+                <div class="form-group">
+                    <label>አዲስ የይለፍ ቃል</label>
+                    <input type="password" id="newPassword" required placeholder="Enter new password">
+                    <small style="color: var(--text-muted); display: block; margin-top: 5px; font-size: 11px;">
+                        Must have at least 1 uppercase letter, 1 number, and 1 special character.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>አዲሱን የይለፍ ቃል ያረጋግጡ</label>
+                    <input type="password" id="confirmPassword" required placeholder="Confirm new password">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closePasswordModal()">ዝጋ</button>
+                    <button type="submit" class="btn btn-primary">የይለፍ ቃል አሻሽል</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+	<script src="ethiopianConverter.js"></script>
+    <script>
+	        // --- SINGLE TAB ENFORCEMENT ---
+        (function enforceSingleTab() {
+            // Generate a unique ID for this specific tab
+            const tabId = sessionStorage.getItem('tab_id') || Math.random().toString(36).substring(2, 15);
+            sessionStorage.setItem('tab_id', tabId);
+            
+            const lockKey = 'app_active_tab_id';
+            const currentActiveTab = localStorage.getItem(lockKey);
+
+            // If there is already an active tab, and it's not this one -> DENY
+            if (currentActiveTab && currentActiveTab !== tabId) {
+                document.body.innerHTML = `
+                    <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f3f4f6; text-align: center; padding: 20px;">
+                        <h1 style="color: #dc2626; margin-bottom: 15px; font-size: 28px;">🚫 Access Denied</h1>
+                        <p style="color: #1f2937; font-size: 16px; margin-bottom: 10px;">This system is already open in another tab.</p>
+                        <p style="color: #6b7280; font-size: 14px;">To ensure security and prevent conflicting actions, only one active tab is allowed at a time.</p>
+                        <button onclick="window.close()" style="margin-top: 20px; padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Close This Tab</button>
+                    </div>
+                `;
+                return; // Stop executing the rest of the script
+            }
+
+            // If we are the first tab, claim the lock
+            localStorage.setItem(lockKey, tabId);
+
+            // Listen for other tabs trying to open
+            window.addEventListener('storage', (e) => {
+                if (e.key === lockKey && e.newValue && e.newValue !== tabId) {
+                    // Another tab claimed the lock! Lock this one.
+                    document.body.innerHTML = `
+                        <div style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f3f4f6; text-align: center; padding: 20px;">
+                            <h1 style="color: #dc2626; margin-bottom: 15px; font-size: 28px;">🚫 Session Moved</h1>
+                            <p style="color: #1f2937; font-size: 16px; margin-bottom: 10px;">This session has been opened in a different tab.</p>
+                            <p style="color: #6b7280; font-size: 14px;">Please close this tab and use the newly opened tab to continue.</p>
+                        </div>
+                    `;
+                }
+            });
+
+            // Release the lock when the tab is closed
+            window.addEventListener('beforeunload', () => {
+                if (localStorage.getItem(lockKey) === tabId) {
+                    localStorage.removeItem(lockKey);
+                }
+            });
+        })();
+        // -------------------------------
+	
+		 // Helper to format YYYY-MM-DDTHH:MM:SS to DD-MM-YYYY
+        function formatDate(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}-${month}-${year}`;
+        }
+
+        // Helper to format YYYY-MM-DDTHH:MM:SS to DD-MM-YYYY HH:MM
+        function formatDateTime(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${day}-${month}-${year} ${hours}:${minutes}`;
+        }
+		
+        // --- AUTHENTICATION & SETUP ---
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/static/login.html';
+        }
+
+        // Helper function for authenticated fetch
+        async function apiFetch(endpoint, options = {}) {
+            const headers = {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            const res = await fetch(endpoint, { ...options, headers });
+            
+            if (res.status === 401) { logout(); throw new Error('Unauthorized'); }
+            
+            if (!res.ok) {
+                let errorMsg = `HTTP Error ${res.status}`;
+                try {
+                    const err = await res.json();
+                    if (typeof err.detail === 'string') {
+                        errorMsg = err.detail;
+                    } else if (Array.isArray(err.detail)) {
+                        errorMsg = err.detail.map(e => `${e.loc[1] || 'field'}: ${e.msg}`).join('\n');
+                    }
+                } catch (e) {
+                    // If it's not JSON (like a 500 Internal Server Error), read as text
+                    errorMsg = await res.text();
+                    if (errorMsg.length > 100) errorMsg = "Internal Server Error (Check backend terminal for the Python traceback)";
+                }
+                throw new Error(errorMsg);
+            }
+            return res.status === 204 ? null : res.json();
+        }
+
+        function logout() {
+            localStorage.removeItem('access_token');
+            window.location.href = '/static/login.html';
+        }
+
+
+	// --- NAVIGATION ---
+		function switchTab(tabId, element = null) {
+			// 1. Remove 'active' class from all links and contents
+			document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+			document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+			
+			// 2. Set the active link
+			if (element) {
+				element.classList.add('active');
+			} else {
+				// Fallback for programmatic calls (like after form submit)
+				const links = document.querySelectorAll('.nav-link');
+				if (tabId === 'items') links[0].classList.add('active');
+				if (tabId === 'requests') links[1].classList.add('active');
+				if (tabId === 'notifications') links[2].classList.add('active');
+			}
+
+			// 3. Show the correct tab content
+			document.getElementById(`tab-${tabId}`).classList.add('active');
+			
+			// 4. Update the header title
+			document.getElementById('pageTitle').innerText = 
+				tabId === 'items' ? 'በስቶር የሚገኙ እቃዎች' : 
+				tabId === 'requests' ? 'My Requests' : 'Notifications';
+
+			// 5. Load the data
+			if (tabId === 'items') loadItems();
+			if (tabId === 'requests') loadRequests();
+			if (tabId === 'notifications') loadNotifications();
+		}
+
+
+
+
+        // --- INITIALIZATION ---
+        async function init() {
+            try {
+                const user = await apiFetch('/auth/me');
+                document.getElementById('userName').innerText = user.full_name;
+                document.getElementById('userEmail').innerText = user.email;
+                
+                loadItems();
+                checkNotifications();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // --- ITEMS ---
+        async function loadItems() {
+            const tbody = document.getElementById('itemsTableBody');
+            try {
+                const items = await apiFetch('/items?active_only=true');
+                tbody.innerHTML = '';
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5">No items available.</td></tr>';
+                    return;
+                }
+                items.forEach(item => {
+                    const tr = document.createElement('tr');
+					
+					
+                    tr.innerHTML = `
+                        <td><strong>${item.item_name}</strong><br><small style="color:gray">SN: ${item.serial_number}</small></td>
+                        <td>${item.type_name || 'N/A'}</td>
+                        <td>${item.quantity_available}</td>
+                        <td>$${item.price}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="openModal(${item.item_id}, '${item.item_name}', ${item.quantity_available})">ምረጥ</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:red">${err.message}</td></tr>`;
+            }
+        }
+
+        // --- MY REQUESTS ---
+        // --- GLOBAL STATE FOR SEARCH ---
+        let globalItems = [];
+        let globalRequests = [];
+
+        // --- ITEMS & SEARCH ---
+        async function loadItems() {
+            const tbody = document.getElementById('itemsTableBody');
+            try {
+                globalItems = await apiFetch('/items?active_only=true');
+                filterItems(); // Call the filter function to render
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:red">${err.message}</td></tr>`;
+            }
+        }
+
+        function filterItems() {
+            const tbody = document.getElementById('itemsTableBody');
+            const term = document.getElementById('searchItems').value.toLowerCase();
+            
+            // Filter by name or serial number
+            const filtered = globalItems.filter(item => 
+                item.item_name.toLowerCase().includes(term) || 
+                item.serial_number.toLowerCase().includes(term)
+            );
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5">No items match your search.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${item.item_name}</strong><br><small style="color:gray">SN: ${item.serial_number}</small></td>
+                    <td>${item.type_name || 'N/A'}</td>
+                    <td>${item.quantity_available}</td>
+                    <td>$${item.price}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="openModal(${item.item_id}, '${item.item_name}', ${item.quantity_available})">ምረጥ</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- REQUESTS & SEARCH ---
+        async function loadRequests() {
+            const tbody = document.getElementById('requestsTableBody');
+            try {
+                globalRequests = await apiFetch('/requests/me');
+                filterRequests(); // Call the filter function to render
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="6" style="color:red">${err.message}</td></tr>`;
+            }
+        }
+
+        function filterRequests() {
+            const tbody = document.getElementById('requestsTableBody');
+            const term = document.getElementById('searchRequests').value.toLowerCase();
+            
+            const filtered = globalRequests.filter(req => 
+                req.item_name.toLowerCase().includes(term)
+            );
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6">No requests match your search.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(req => {
+                <!-- const date = new Date(req.request_date).toLocaleDateString(); -->
+				<!-- const [month,day,year] = date.split("/").map(Number); -->
+				<!-- const ethDate = gregorianToEthiopic(year,month,day); -->
+				<!-- console.log(date); -->
+				
+                const storeStatusClass = req.store_status.toLowerCase();
+                const branchStatusClass = req.branch_verdict.toLowerCase();
+                
+				let s_status = req.store_status;
+				if(s_status == "APPROVED" ){ 
+					s_status = "ተቀባይነት አግኝቷል";
+				}else if(s_status == "PENDING" ){
+					s_status = "እየታየ ነው";
+				}else{
+					s_status = "ውድቅ ሆኗል";
+				}
+				
+				let b_status = req.branch_verdict;
+				
+				if(b_status == "APPROVED" ){ 
+					b_status = "ተቀባይነት አግኝቷል";
+				}else if(b_status == "PENDING" ){
+					b_status = "እየታየ ነው";
+				}else{
+					b_status = "ውድቅ ሆኗል";
+				}
+				
+                const tr = document.createElement('tr');
+				
+				const gregDateStr = formatDate(req.request_date); 
+				const d = new Date(req.request_date);
+				const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate());
+				const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+				
+                tr.innerHTML = `
+                    <td>${ethDateStr}</td>
+                    <td>${req.item_name}</td>
+                    <td>${req.quantity_requested} ${req.quantity_approved !== null ? `(Approved: ${req.quantity_approved})` : ''}</td>
+                    <td><span class="status status-${storeStatusClass}">${s_status}</span></td>
+                    <td><span class="status status-${branchStatusClass}">${b_status}</span></td>
+                    <td>${req.store_comment || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- NOTIFICATIONS ---
+        async function loadNotifications() {
+            const list = document.getElementById('notificationsList');
+            try {
+                const notifs = await apiFetch('/notifications');
+                list.innerHTML = '';
+                if (notifs.length === 0) {
+                    list.innerHTML = '<div style="padding: 20px; text-align: center; color: var(--text-muted);">No notifications.</div>';
+                    return;
+                }
+                notifs.forEach(n => {
+                    const date = new Date(n.created_at).toLocaleString();
+                    
+					const gregDateStr = formatDateTime(n.created_at); 
+					const d = new Date(n.created_at);
+					const ethDate = gregorianToEthiopic(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours());
+					const ethDateStr = `${String(ethDate.day).padStart(2, '0')}-${String(ethDate.month).padStart(2, '0')}-${ethDate.year}`;
+					
+					const div = document.createElement('div');
+					
+					console.table(notifs);
+					////console.log(n.message);
+					
+                    div.className = `notif-item ${n.is_read ? '' : 'unread'}`;
+                    div.innerHTML = `
+                        <div class="notif-icon">${n.type.charAt(0)}</div>
+                        <div class="notif-content">
+                            <h4>${n.title}</h4>
+                            <p>${n.message}</p>
+                            <div class="notif-time">በቀን ${ethDateStr}</div>
+                        </div>
+                    `;
+					//console.log(notifs);
+                    list.appendChild(div);
+                });
+                
+                // Mark all as read
+                if (notifs.some(n => !n.is_read)) {
+                    await apiFetch('/notifications/read-all', { method: 'POST' });
+                    document.getElementById('notifBadge').style.display = 'none';
+                }
+
+            } catch (err) {
+                list.innerHTML = `<div style="padding: 20px; color: red;">${err.message}</div>`;
+            }
+        }
+
+        async function checkNotifications() {
+            try {
+                const notifs = await apiFetch('/notifications?unread_only=true');
+                if (notifs.length > 0) {
+                    const badge = document.getElementById('notifBadge');
+                    badge.innerText = notifs.length;
+                    badge.style.display = 'inline-block';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // --- MODAL & SUBMIT REQUEST ---
+        function openModal(itemId, itemName, maxQty) {
+            document.getElementById('modalItemId').value = itemId;
+            document.getElementById('modalItemName').value = itemName;
+            document.getElementById('modalQty').max = maxQty;
+            document.getElementById('modalQty').value = 1;
+            document.getElementById('modalReason').value = '';
+            document.getElementById('requestModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('requestModal').classList.remove('active');
+        }
+
+        document.getElementById('requestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const itemId = parseInt(document.getElementById('modalItemId').value);
+            const qty = parseInt(document.getElementById('modalQty').value);
+            const reason = document.getElementById('modalReason').value;
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Submitting...';
+
+            try {
+                 await apiFetch('/requests', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        item_id: itemId,
+                        quantity_requested: qty,
+                        request_reason: reason
+                    })
+                });
+                alert('Request submitted successfully!');
+                closeModal();
+                
+                // Switch to the requests tab smoothly
+                switchTab('requests'); 
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = 'Submit Request';
+            }
+        });
+
+
+        // --- CHANGE PASSWORD ---
+        function openPasswordModal() {
+            document.getElementById('passwordForm').reset();
+            document.getElementById('passwordModal').classList.add('active');
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.remove('active');
+        }
+
+        document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            // 1. Frontend Validation Rules
+            if (newPassword === currentPassword) {
+                return alert("New password cannot be the same as the current password.");
+            }
+            if (newPassword !== confirmPassword) {
+                return alert("New passwords do not match.");
+            }
+            if (!/[A-Z]/.test(newPassword)) {
+                return alert("Password must contain at least one uppercase letter.");
+            }
+            if (!/[0-9]/.test(newPassword)) {
+                return alert("Password must contain at least one number.");
+            }
+            if (!/[!@#$%^&*(),.?":{}|<>]/.test(newPassword)) {
+                return alert("Password must contain at least one special character.");
+            }
+
+            // 2. Submit to Backend
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true; btn.innerText = 'Updating...';
+
+            try {
+                await apiFetch('/auth/change-password', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        current_password: currentPassword,
+                        new_password: newPassword
+                    })
+                });
+                
+                alert('Password updated successfully!');
+                closePasswordModal();
+                
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false; btn.innerText = 'Update Password';
+            }
+        });
+
+
+        // Start App
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# 1. Employee logs in
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/auth/login \
+  -d "username=alice@example.com&password=password123" | jq -r .access_token)
+
+# 2. Employee requests 5 reams of paper
+curl -X POST http://127.0.0.1:8000/requests \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"item_id": 1, "quantity_requested": 5, "request_reason": "Q4 stock"}'
+
+# 3. Store manager logs in, sees the queue, approves
+SM=$(curl -s -X POST http://127.0.0.1:8000/auth/login \
+  -d "username=store@example.com&password=password123" | jq -r .access_token)
+
+curl "http://127.0.0.1:8000/requests?store_status=PENDING" \
+  -H "Authorization: Bearer $SM"
+
+curl -X POST http://127.0.0.1:8000/requests/1/decision \
+  -H "Authorization: Bearer $SM" -H "Content-Type: application/json" \
+  -d '{"decision": "APPROVED", "quantity_approved": 5, "comment": "OK"}'
+
+# 4. Branch manager gives final verdict (does NOT touch stock or store_status)
+BM=$(curl -s -X POST http://127.0.0.1:8000/auth/login \
+  -d "username=branch@example.com&password=password123" | jq -r .access_token)
+
+curl -X POST http://127.0.0.1:8000/requests/1/branch-verdict \
+  -H "Authorization: Bearer $BM" -H "Content-Type: application/json" \
+  -d '{"verdict": "APPROVED", "comment": "Reviewed at month-end"}'
+
+# 5. Employee checks notifications
+curl "http://127.0.0.1:8000/notifications?unread_only=true" \
+  -H "Authorization: Bearer $TOKEN"
+
+# 6. Branch manager month-end report
+curl "http://127.0.0.1:8000/reports/monthly?year=2024&month=11" \
+  -H "Authorization: Bearer $BM"
+
+# 7. Manually generate last month's snapshot (also runs automatically)
+curl -X POST http://127.0.0.1:8000/snapshots/generate \
+  -H "Authorization: Bearer $SM" -H "Content-Type: application/json" -d '{}'
+
+curl "http://127.0.0.1:8000/snapshots/2024-11" -H "Authorization: Bearer $SM"
